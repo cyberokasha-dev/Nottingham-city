@@ -17,6 +17,8 @@ var ranks: Array[Dictionary] = []
 var robotics_bays: Array[Dictionary] = []
 
 func _ready() -> void:
+	if is_instance_valid(game) and bool(game.get("scrapland_mode")):
+		return
 	_build_lane_graph()
 	ranks = game.city.districts.duplicate(true)
 	_build_ranks()
@@ -575,6 +577,8 @@ func remaining_route(person: Node3D) -> PackedVector3Array:
 	return path
 
 func _process(delta: float) -> void:
+	if is_instance_valid(game) and bool(game.get("scrapland_mode")):
+		return
 	for car in cars:
 		var graphics: Node3D = car.node.get_meta("graphics")
 		preload("res://transport/vehicle_motion.gd").render(car.node,graphics)
@@ -974,7 +978,7 @@ func _advance_route(car: Dictionary, delta: float, person: Node3D = null) -> flo
 	var half:float=car.get("half_length",2.5)
 	var limit := 21.0 if car.fast else 14.0
 	if is_instance_valid(game.services):limit*=game.services.throttle(car.node)
-	if car.state=="returning": limit = 12.0
+	if str(car.get("state", "")) == "returning": limit = 12.0
 	var position: Vector3=car.node.global_position
 	var remaining := 0.0
 	var previous := position

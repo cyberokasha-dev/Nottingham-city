@@ -19,8 +19,12 @@ var helicopters: Node3D
 var performance: Node
 var services:Node
 var city_account:Node
+var scrapland_mode := false
+var scrapland: Node
+var scrapland_world: Node3D
 
 func _ready() -> void:
+	scrapland_mode = not OS.has_environment("NOTTINGHAM_TEST") or OS.has_environment("SCRAPLAND_TEST")
 	# Transport opts into interpolation; the streamed city and ordinary actors
 	# retain their own animation/tween timing.
 	physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -66,7 +70,8 @@ func _ready() -> void:
 	economy.game = self
 	add_child(economy)
 	city.transport.economy = economy
-	city.transport.seed_services()
+	if not scrapland_mode:
+		city.transport.seed_services()
 	cabs = preload("res://simulation/cabs.gd").new()
 	cabs.game = self
 	cabs.economy = economy
@@ -84,23 +89,38 @@ func _ready() -> void:
 	phone = preload("res://simulation/phone.gd").new()
 	phone.game = self
 	add_child(phone)
-	var events := preload("res://simulation/street_events.gd").new()
-	events.game = self
-	add_child(events)
-	bus_recitation = preload("res://transport/bus_recitation.gd").new()
-	bus_recitation.game = self
-	add_child(bus_recitation)
-	city.transport.recitation = bus_recitation
+	if not scrapland_mode:
+		var events := preload("res://simulation/street_events.gd").new()
+		events.game = self
+		add_child(events)
+	if not scrapland_mode:
+		bus_recitation = preload("res://transport/bus_recitation.gd").new()
+		bus_recitation.game = self
+		add_child(bus_recitation)
+		city.transport.recitation = bus_recitation
 	_settle_parked_fleet()
 	city.traffic.invalidate_spatial()
 	var controller_link=preload("res://phone/phone_link.gd").new()
 	add_child(controller_link)
 	var touch=preload("res://phone/mobile_controls.gd").new()
 	touch.game=self;touch.link=controller_link;add_child(touch)
-	city_account=preload("res://simulation/city_account.gd").new();city_account.game=self;add_child(city_account)
-	var city_hud=preload("res://actors/city_hud.gd").new()
-	city_hud.game=self
-	add_child(city_hud)
+	if not scrapland_mode:
+		city_account=preload("res://simulation/city_account.gd").new();city_account.game=self;add_child(city_account)
+	if scrapland_mode:
+		scrapland = preload("res://scrapland/simulation.gd").new()
+		scrapland.game = self
+		add_child(scrapland)
+		scrapland_world = preload("res://scrapland/world.gd").new()
+		scrapland_world.game = self
+		scrapland_world.simulation = scrapland
+		town.add_child(scrapland_world)
+		var scrapland_hud = preload("res://scrapland/hud.gd").new()
+		scrapland_hud.game = self
+		add_child(scrapland_hud)
+	else:
+		var city_hud=preload("res://actors/city_hud.gd").new()
+		city_hud.game=self
+		add_child(city_hud)
 
 func _settle_parked_fleet() -> void:
 	for i in range(120):
@@ -135,7 +155,7 @@ func _build_courtyard() -> void:
 			_marking(Vector3(x,LOT_Y+0.045,z),Vector3(0.075,0.015,7.5 if z==34 else 13.0),paint)
 	_marking(Vector3(0,LOT_Y+0.045,30),Vector3(35,0.015,0.075),paint)
 	var sign := Label3D.new()
-	sign.text = "NOTTINGHAM CITY\nCOUNCIL RENTAL DEPOT"
+	sign.text = "SCRAPLAND\nINDUSTRIAL GARAGE" if scrapland_mode else "NOTTINGHAM CITY\nCOUNCIL RENTAL DEPOT"
 	sign.font_size = 48
 	sign.pixel_size = 0.01
 	sign.outline_size = 10

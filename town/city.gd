@@ -34,14 +34,17 @@ func _ready() -> void:
 	_environment()
 	_ground()
 	_roads()
-	# Keep occupied homes exactly where they were, while avoiding construction of unused homes.
-	if not OS.has_environment("NOTTINGHAM_TEST"):
-		var saved=load("res://simulation/economy.gd").new();saved.load_saved_data()
-		for key in saved.data.get("houses",{}):
-			if str(saved.data.houses[key].get("tenant",""))!="":retained_tenancies[key]=true
-		saved.free()
-	_neighbourhoods()
-	_outlying_homes()
+	var game_node: Node = get_parent().get_parent()
+	var scrap_mode := is_instance_valid(game_node) and bool(game_node.get("scrapland_mode"))
+	# The original residential city remains available to legacy/test mode only.
+	if not scrap_mode:
+		if not OS.has_environment("NOTTINGHAM_TEST"):
+			var saved=load("res://simulation/economy.gd").new();saved.load_saved_data()
+			for key in saved.data.get("houses",{}):
+				if str(saved.data.houses[key].get("tenant",""))!="":retained_tenancies[key]=true
+			saved.free()
+		_neighbourhoods()
+		_outlying_homes()
 	for house in houses:
 		var key:=Vector2i(floori(house.position.x/64),floori(house.position.z/64))
 		if not house_cells.has(key): house_cells[key]=[]
@@ -52,7 +55,10 @@ func _ready() -> void:
 	add_child(regions)
 	for road in local_roads: regions.stamp(road.point,road.size,road.material)
 	infill=preload("res://town/city_infill.gd").new()
-	infill.populate(self)
+	if scrap_mode:
+		infill.populate_scrapland(self)
+	else:
+		infill.populate(self)
 	places=preload("res://town/city_places.gd").new()
 	places.city=self
 	add_child(places)

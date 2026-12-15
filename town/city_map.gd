@@ -231,6 +231,8 @@ func _build_atlas() -> void:
 		_atlas_rect(image,Rect2(Vector2(site.point.x-20,site.point.z-20),Vector2(40,40)),Color("898573") if site.use=="shops" else Color("435d49"))
 	for house in city.houses: _atlas_rect(image,Rect2(Vector2(house.position.x-5,house.position.z-6),Vector2(10,12)),Color("687071"))
 	for site in W.place_sites():
+		if bool(game.get("scrapland_mode")) and site.kind != "robotics":
+			continue
 		var size:Vector2=site.get("footprint",Vector2(48,40))
 		_atlas_rect(image,Rect2(Vector2(site.point.x,site.point.z)-size*.5,size),Color("4b7e83") if site.kind=="robotics" else Color("82765e"))
 		if site.kind=="robotics":
@@ -273,7 +275,7 @@ func _route(path: PackedVector3Array, color: Color, width := 3.0) -> void:
 func _draw() -> void:
 	draw_style_box(_background(),Rect2(Vector2.ZERO,size))
 	var district: Dictionary = ATLAS.at(player.global_position) if is_instance_valid(player) else ATLAS.definitions()[0]
-	_caption(Vector2(14,24),"NOTTINGHAM • CITY MAP" if expanded else str(district.name).to_upper(),Color("eff1ef"),14)
+	_caption(Vector2(14,24),"SCRAPLAND • SECTOR MAP" if expanded else str(district.name).to_upper(),Color("eff1ef"),14)
 	if not is_instance_valid(city): return
 	draw_rect(map_rect,Color("293035"))
 	if atlas_texture!=null: _draw_atlas()
@@ -303,16 +305,30 @@ func _draw() -> void:
 			_place(station.pavement,station.name if expanded else "",Color("e9c280"),"T")
 		if is_instance_valid(player.riding_bus) and player.riding_bus.is_in_group("city_trains"):
 			_place(player.riding_bus.global_position,player.riding_bus.route.number,Color("ffe6a4"),"T")
-	for site in W.place_sites(): _place(site.get("entry",site.point),site.name if expanded and (zoom>1.3 or site.kind!="sales") else "",Color("dfc999"),site.icon)
-	if is_instance_valid(game.services):
+	for site in W.place_sites():
+		if not bool(game.get("scrapland_mode")) or str(site.get("kind", "")) == "robotics":
+			_place(site.get("entry",site.point),site.name if expanded and (zoom>1.3 or site.kind!="sales") else "",Color("dfc999"),site.icon)
+	if bool(game.get("scrapland_mode")) and is_instance_valid(game.get("scrapland")):
+		var deposits: Array = game.scrapland.get_deposits()
+		for deposit in deposits:
+			var coordinates: Array = deposit.position
+			var deposit_point := Vector3(float(coordinates[0]), 0, float(coordinates[1]))
+			_place(deposit_point, str(deposit.name) if expanded else "", Color("c28c59"), "R")
+		var faction_records: Dictionary = game.scrapland.state.factions
+		var player_base: Array = faction_records["player"]["headquarters"]
+		var system_base: Array = faction_records["system"]["headquarters"]
+		_place(Vector3(float(player_base[0]), 0, float(player_base[1])), "PLAYER HQ", Color("68c6b4"), "H")
+		_place(Vector3(float(system_base[0]), 0, float(system_base[1])), "SYSTEM HQ", Color("d09b66"), "H")
+	if not bool(game.get("scrapland_mode")) and is_instance_valid(game.services):
 		for marker in game.services.dispatch.markers(player):_place(marker.point,str(marker.name),Color("6adebd"),str(marker.icon))
 		for rental in game.services.private_hire.records.values():
 			if rental.person==player:_place(rental.car.node.global_position,str(rental.car.cab_id),Color("f1cb71"),"R")
 	for park in city.parks: _place(park.global_position,str(park.park_name) if expanded and zoom>1.3 else "",Color("92bd8b"),"P")
 	for site in city.outer_parks: _place(site.point,str(site.name) if expanded and zoom>2 else "",Color("92bd8b"),"P")
 	if is_instance_valid(game) and is_instance_valid(game.economy):
-		_place(game.economy.office,"Council",Color("e6dac0"),"C")
-		for area in city.districts: _place(area.rank,str(area.name)+" rank" if expanded and zoom>1.3 else "",Color("d6b76b"),"A")
+		if not bool(game.get("scrapland_mode")):
+			_place(game.economy.office,"Council",Color("e6dac0"),"C")
+			for area in city.districts: _place(area.rank,str(area.name)+" rank" if expanded and zoom>1.3 else "",Color("d6b76b"),"A")
 		var account: Dictionary = game.economy.account_for(player)
 		if game.economy.houses.has(int(account.house)): _place(game.economy.houses[int(account.house)].entrance(),"Home",Color("e6e5d9"),"H")
 		if expanded:
@@ -356,11 +372,14 @@ func _draw() -> void:
 		draw_line(cross-Vector2(0,12),cross+Vector2(0,12),Color.WHITE,2)
 		_caption(Vector2(14,42),"Stick / arrows: cursor   × / Enter: choose   L1/R1: zoom   Circle: back",Color.WHITE,12)
 	if expanded:
-		_caption(Vector2(14,size.y-134 if game.get_meta("phone_touch",false) else size.y-82),"A Cabs  V Robovan  T Rail  H Helipad" if game.get_meta("phone_touch",false) else "A Aurora   V Robovan   B Bus stops   T Rail   H Helipad / Home   Gold: City Circle",Color("c9cecc"),12)
+		if bool(game.get("scrapland_mode")):
+			_caption(Vector2(14,size.y-134 if game.get_meta("phone_touch",false) else size.y-82),"R Resources   H Faction HQ   T Rail" if game.get_meta("phone_touch",false) else "R Resource deposit   H Faction HQ   T Railway   Green: open land",Color("c9cecc"),12)
+		else:
+			_caption(Vector2(14,size.y-134 if game.get_meta("phone_touch",false) else size.y-82),"A Cabs  V Robovan  T Rail  H Helipad" if game.get_meta("phone_touch",false) else "A Aurora   V Robovan   B Bus stops   T Rail   H Helipad / Home   Gold: City Circle",Color("c9cecc"),12)
 		if not game.get_meta("phone_touch",false):_caption(Vector2(14,size.y-60),str(selected_place.get("name","Click a place • scroll to zoom • right-drag to pan • north is up")),Color("f0e6c8"),12)
 		else:_caption(Vector2(14,42),str(selected_place.get("name","Tap a place • + / − zoom")),Color("f0e6c8"),12)
 	else:
-		_caption(Vector2(14,size.y-12),"Tap to open map" if game.get_meta("phone_touch",false) else ATLAS.street_at(player.global_position)+" • N: map",Color("c4cecc"),11)
+		_caption(Vector2(14,size.y-12),"Tap to open sector map" if game.get_meta("phone_touch",false) else "N: sector map  •  " + ATLAS.street_at(player.global_position),Color("c4cecc"),11)
 	_caption(map_rect.position+Vector2(5,14),"N" if expanded else "↑",Color.WHITE,13)
 
 func _has_vehicle_route() -> bool:

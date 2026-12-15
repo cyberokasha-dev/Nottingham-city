@@ -349,6 +349,8 @@ func show_message(text: String) -> void:
 	update_display()
 
 func open_app(name:String) -> void:
+	if bool(game.get("scrapland_mode")):
+		return
 	apps.open(name)
 	update_display()
 
@@ -360,6 +362,8 @@ func back_app() -> bool:
 func preferred_focus() -> Control:return apps.preferred()
 
 func toggle() -> void:
+	if bool(game.get("scrapland_mode")):
+		return
 	panel.visible = not panel.visible
 	game.player.hud.visible = not panel.visible and not game.city_map.expanded and not game.party.wheel.visible
 	game.player.controls.visible = not panel.visible and not game.city_map.expanded and not game.party.wheel.visible

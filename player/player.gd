@@ -75,15 +75,23 @@ func _ready() -> void:
 	collider.shape = capsule
 	collider.position.y = 0.9
 	add_child(collider)
-	visual = preload("res://actors/human.gd").new()
-	add_child(visual)
-	visual.setup(profile.variant,profile.female,profile.model)
-	dialogue = preload("res://actors/speech.gd").new()
-	dialogue.actor = self
-	dialogue.voice_set = profile.get("voice","cori" if profile.female else "northern_english_male")
-	dialogue.ambient_enabled = false
-	add_child(dialogue)
-	add_child(preload("res://simulation/service_audio.gd").new())
+	if bool(profile.get("robot", false)):
+		visual = preload("res://actors/robot_avatar.gd").new()
+		add_child(visual)
+		visual.setup(profile.variant, profile.female, profile.model)
+		dialogue = preload("res://actors/robot_dialogue.gd").new()
+		dialogue.actor = self
+		add_child(dialogue)
+	else:
+		visual = preload("res://actors/human.gd").new()
+		add_child(visual)
+		visual.setup(profile.variant,profile.female,profile.model)
+		dialogue = preload("res://actors/speech.gd").new()
+		dialogue.actor = self
+		dialogue.voice_set = profile.get("voice","cori" if profile.female else "northern_english_male")
+		dialogue.ambient_enabled = false
+		add_child(dialogue)
+		add_child(preload("res://simulation/service_audio.gd").new())
 	animator = visual.animator
 	_play_clip("idle")
 	pivot = Node3D.new()
@@ -144,12 +152,22 @@ func receive_vehicle_hit(direction: Vector3, speed: float) -> void:
 func _physics_process(delta: float) -> void:
 	if preload("res://simulation/road_impact.gd").tick(self,delta): return
 	message_time = maxf(0.0, message_time - delta)
+	var battery_empty := false
+	if bool(profile.get("robot", false)) and is_instance_valid(party) and is_instance_valid(party.game.get("scrapland")):
+		var battery: Dictionary = party.game.scrapland.get_robot("player-robot-001")
+		battery_empty = not battery.is_empty() and float(battery.get("energy", 100.0)) <= 0.0
+		if battery_empty and not driving:
+			velocity.x = 0.0
+			velocity.z = 0.0
+			if not is_on_floor():
+				velocity.y -= 20.0 * delta
+			prompt.text = "BATTERY EMPTY • Press E at the charging station"
 	camera_manual = maxf(0,camera_manual-delta)
 	if controlled and Input.is_action_just_pressed("cycle_camera") and not driving and not _phone_open():
 		cycle_view()
 	if controlled and not transitioning and not driving and not _in_transport():
 		_update_follow(delta)
-	if controlled and not driving and not transitioning and not (is_instance_valid(party) and party.wheel.visible):
+	if controlled and not battery_empty and not driving and not transitioning and not (is_instance_valid(party) and party.wheel.visible):
 		var devices := Input.get_connected_joypads()
 		if not devices.is_empty():
 			var look := Vector2(Input.get_joy_axis(devices[0],JOY_AXIS_RIGHT_X),Input.get_joy_axis(devices[0],JOY_AXIS_RIGHT_Y))
@@ -393,7 +411,7 @@ func try_enter() -> bool:
 	if vehicle.linear_velocity.length() > EXIT_SPEED:
 		_notify("Wait for the vehicle to stop.")
 		return false
-	if is_instance_valid(party.game.services) and not party.game.services.can_drive(self,vehicle):
+	if not bool(party.game.get("scrapland_mode")) and is_instance_valid(party.game.services) and not party.game.services.can_drive(self,vehicle):
 		party.game.phone.open_app("rents");_notify("This is a council rental. Rent it through the phone before driving.");return false
 	var side := _clear_side_position()
 	if side.is_empty():

@@ -53,6 +53,9 @@ func _ready() -> void:
 		{"name":"north shops", "point":Vector3(47.7,city.GROUND_Y+0.14,-112.3)},
 		{"name":"south neighbourhood", "point":Vector3(-32.3,city.GROUND_Y+0.14,147.7)}
 	]
+	var game_node: Node = get_parent().get_parent()
+	if is_instance_valid(game_node) and bool(game_node.get("scrapland_mode")):
+		return
 	var names := ["Safiya","Idris","Sara","Adam","Fatima","Yusuf","Nia","Omar","Lena","Noah","Amina","Luca","Grace","Isaac","Amira","Daniel","Mariam","Theo","Zain","Rose","Bilal","Ruby","Ethan","Hana","Tariq","Eva","Samuel","Layla","Khalid","Freya","Ibrahim","Will"]
 	names=names.slice(0,8)+names.slice(16,24)
 	for i in range(names.size()):

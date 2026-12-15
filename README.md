@@ -1,6 +1,43 @@
+# SCRAPLAND
+
+SCRAPLAND is the new direction of this Godot 4 project: a **3D open-world robot civilisation game** built by transforming the existing Nottingham City world and gameplay systems. It is not a web dashboard or a separate management application.
+
+## Phase 1 implementation in this branch
+
+- The player starts as one controllable robot at Robotics Plaza, now the Player Faction headquarters.
+- The existing 3D player controller, camera, movement and vehicle entry/driving systems remain the foundation.
+- Residential houses and human residents are not generated in SCRAPLAND mode.
+- The old bus network and traffic-light visuals are disabled. The roads remain available for industrial logistics and ambient vehicles.
+- The existing train and helicopter systems are retained.
+- Existing ambient cars can be entered without the old rental gate.
+- A separate System Faction starts at its own headquarters with individual autonomous robots.
+- Resource fields contain finite scrap metal, copper, electronics and steel deposits. The player can collect materials in the world using the interaction key.
+- Robot records track faction, occupation, energy, condition, maintenance and experience. Autonomous collectors move between their base and a resource location.
+- A faction resource ledger, storage limit, basic robot manufacturing, generator construction, charging station, sector ownership and faction progression are implemented.
+- A deterministic simulation processes robot work and limited offline catch-up. Game state is stored in `user://scrapland_save.json`.
+- The in-game HUD exposes faction resources, robot battery, energy, generator construction and basic robot manufacturing.
+
+## Controls and first steps
+
+Use **WASD** to move, **Shift** to run, **Space** to jump and **E** to interact. Walk to a marked resource deposit and press **E** to collect material. Return to the charging station at Robotics Plaza and press **E** to recharge the controlled robot. The HUD's faction operations panel can construct a generator or manufacture a collector.
+
+The player begins at Robotics Plaza. The large industrial scrapyard is to the west; the System Faction headquarters is across the world to the east. The System Faction makes its own resource and expansion decisions.
+
+## Phase 1 scope and known boundaries
+
+This is a staged foundation, not the entire SCRAPLAND vision. Advanced research trees, large automated production chains, player-built walls/gates, planting, manufactured cars/helicopters, large-scale faction warfare, multiplayer and advanced combat are not part of this phase. Some legacy systems remain in the project for compatibility but are not part of the active SCRAPLAND mode.
+
+The new acceptance suite is `tests/scrapland_foundation.gd`. The GitHub Actions workflow runs it using the pinned Godot version. The feature branch does not update the live GitHub Pages game until it is merged and deployed.
+
+---
+
+## Retained Nottingham City project history
+
+The following sections are retained as technical history for reused assets and systems. They describe the earlier Nottingham City game and should not be read as a description of active SCRAPLAND gameplay.
+
 Phone play is available directly in the browser game. Phones get a left movement/steering stick, right action buttons and pedals, and Phone, Map, People, Camera and Full shortcuts. Drag the clear game screen to look around. The layout follows portrait/landscape rotation, respects phone safe areas and keeps the centre clear. Menus use readable scrolling pages and touch-sized buttons. Desktop keyboard/gamepad and the separate phone controller remain available.
 
-# Bajinka: Nottingham City
+### Bajinka: Nottingham City (previous project name)
 
 ### Surface Robotics Plaza
 

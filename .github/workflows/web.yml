@@ -42,6 +42,15 @@ jobs:
           set -euo pipefail
           godot --headless --editor --path . --import 2>&1 | tee /tmp/import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/import.log; then exit 1; fi
+      - name: Check SCRAPLAND robot civilisation foundation
+        env:
+          SCRAPLAND_TEST: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 180s godot --headless --path . --fixed-fps 60 --script res://tests/scrapland_foundation.gd 2>&1 | tee /tmp/scrapland-foundation.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR:' /tmp/scrapland-foundation.log; then exit 1; fi
+          grep -q 'SCRAPLAND_FOUNDATION_OK' /tmp/scrapland-foundation.log
       - name: Check paid rentals, driver shifts, tickets and private bus physics
         shell: bash
         run: |
@@ -281,14 +290,20 @@ jobs:
         run: |
           npm install --prefix /tmp/controller-browser playwright@1.62.1
           /tmp/controller-browser/node_modules/.bin/playwright install --with-deps chromium
-      - name: Check controller commands inside the exported Godot game
+      - name: Check SCRAPLAND desktop controller, robot movement and world controls
         env:
           NODE_PATH: /tmp/controller-browser/node_modules
-        run: timeout 180s node tools/check_browser_controller.cjs
-      - name: Check phone play, multitouch, rotation and direct booking
+        run: |
+          set -euo pipefail
+          timeout 180s node tools/check_browser_controller.cjs 2>&1 | tee /tmp/scrapland-browser-controller.log
+          grep -q 'SCRAPLAND_BROWSER_CONTROLLER_OK' /tmp/scrapland-browser-controller.log
+      - name: Check SCRAPLAND mobile robot controls, camera, map and responsive layouts
         env:
           NODE_PATH: /tmp/controller-browser/node_modules
-        run: timeout 210s node tools/check_browser_mobile.cjs
+        run: |
+          set -euo pipefail
+          timeout 210s node tools/check_browser_mobile.cjs 2>&1 | tee /tmp/scrapland-mobile-browser.log
+          grep -q 'SCRAPLAND_MOBILE_OK' /tmp/scrapland-mobile-browser.log
       - name: Save downloadable browser build
         uses: actions/upload-artifact@v4
         with:

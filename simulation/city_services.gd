@@ -29,12 +29,16 @@ var ticket_vehicle:Node3D
 var ticket_serial:=0
 func _ready() -> void:
  name="CityServices"
- ensure_data()
- _assign_counters()
  work=preload("res://simulation/work_dispatch.gd").new();work.services=self
  private_hire=preload("res://simulation/private_rentals.gd").new();private_hire.services=self
  dispatch=preload("res://simulation/driver_dispatch.gd").new();dispatch.services=self
  simple=preload("res://simulation/simple_transport.gd").new();simple.services=self
+ if bool(game.get("scrapland_mode")):
+  # Initialise empty compatibility ledgers only. Do not restore or process old jobs/rentals.
+  ensure_data()
+  return
+ ensure_data()
+ _assign_counters()
  _restore_jobs();private_hire.restore()
  game.economy.save();game.economy.flush_save()
 func ensure_data() -> void:
@@ -261,6 +265,7 @@ func _assign_counters() -> void:
 func _physics_process(delta:float) -> void:
  work.tick(delta);private_hire.tick(delta);dispatch.tick(delta)
 func _process(delta:float) -> void:
+ if bool(game.get("scrapland_mode")):return
  clock+=delta
  if clock<1:return
  clock=0
@@ -388,7 +393,8 @@ func _restore_delivery(person:Node,contract:Dictionary) -> void:
  if work.request(person,contract.kind):
   var op:=contract_for(person);op.earnings=earnings;op.trips=trips;op.id=id;_save_work(op)
 func _work_lease(owner:String,kind:String) -> Dictionary:
- var leases:Dictionary=game.economy.data.vehicle_rentals.get(owner,{})
+ var rental_data:Dictionary=game.economy.data.get("vehicle_rentals",{})
+ var leases:Dictionary=rental_data.get(owner,{})
  var lease:Dictionary=leases.get(kind,{})
  var aliases={"Bus":"bus_private","bus_private":"Bus","Aurora":"car","car":"Aurora"}
  if float(lease.get("expires",0))<=Time.get_unix_time_from_system() and aliases.has(kind):lease=leases.get(aliases[kind],{})

@@ -42,7 +42,7 @@
   function reset(){pid=null;x=y=0;held.clear();root.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));renderStick();state();}
   function command(action){reset();emit({t:'command',action});}
   function button(parent,label,aria,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',aria);b.dataset.command=action;b.onclick=()=>command(action);parent.appendChild(b);return b;}
-  button(top,'Phone','Open city phone','phone');button(top,'Map','Open city map','map');button(top,'People','Choose character','characters');button(top,'Camera','Change camera','camera');
+  const phoneButton=button(top,'Phone','Open city phone','phone');button(top,'Map','Open city map','map');const peopleButton=button(top,'People','Choose character','characters');button(top,'Camera','Change camera','camera');
   const full=button(top,'Full','Toggle fullscreen','');full.onclick=async()=>{reset();try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{}};
   const back=button(root,'Back','Close menu or go back','back');back.className='touch-back';back.hidden=true;
   function control(label,symbol,name){const b=document.createElement('button');b.innerHTML='<b>'+symbol+'</b><small>'+label+'</small>';b.setAttribute('aria-label',label);b.dataset.control=name;actions.appendChild(b);
@@ -56,8 +56,8 @@
   const endStick=e=>{if(e.pointerId!==pid)return;pid=null;x=y=0;renderStick();state();};stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=endStick;
   function resize(){reset();const css=getComputedStyle(root);emit({t:'resize',width:innerWidth,height:innerHeight,safe:['left','top','right','bottom'].map(side=>parseFloat(css.getPropertyValue('--safe-'+side))||0)});}
   api.setCallback=fn=>{api.callback=fn;resize();};
-  api.update=json=>{const d=JSON.parse(json);api.lastUI=d;const next=d.context||'play',drive=d.mode==='Driving',key=next+'|'+drive;if(api.renderKey===key)return;api.renderKey=key;reset();context=next;driving=drive;
-    const play=context==='play';stick.hidden=actions.hidden=!play;extra.hidden=!play||driving;top.hidden=!play;back.hidden=play||context==='phone'||context==='map';
+  api.update=json=>{const d=JSON.parse(json);api.lastUI=d;const scrapland=d.scrapland===true;phoneButton.hidden=scrapland;peopleButton.hidden=scrapland;const next=d.context||'play',drive=d.mode==='Driving',key=next+'|'+drive;if(api.renderKey===key)return;api.renderKey=key;reset();context=next;driving=drive;
+    const play=context==='play';stick.hidden=actions.hidden=!play;extra.hidden=!play||driving;top.hidden=!play;back.hidden=play||context==='phone';
     gas.hidden=brake.hidden=!driving;jump.hidden=punch.hidden=driving;wheel.style.display=driving?'block':'none';knob.hidden=driving;stick.dataset.label=driving?'STEER':'MOVE';stick.setAttribute('aria-label',driving?'Steer vehicle':'Move character');
     run.querySelector('small').textContent=driving?'Handbrake':'Run';interact.querySelector('small').textContent=driving?'Exit':'Enter / use';
     // Pairing belongs to the companion-controller page; local play needs no code.
