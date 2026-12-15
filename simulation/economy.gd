@@ -24,7 +24,7 @@ var save_path := SAVE_PATH
 const WEB_CHECKPOINT := "nottingham-city-financial-checkpoint-v1"
 
 func _ready() -> void:
-	if not OS.has_environment("NOTTINGHAM_TEST"): load_saved_data()
+	if not OS.has_environment("NOTTINGHAM_TEST") and not bool(game.get("scrapland_mode")): load_saved_data()
 	if not data.has("travel_passes"): data.travel_passes = {}
 	for person in game.party.members:
 		register(person,"player/"+person.profile.name,150000)
@@ -49,8 +49,9 @@ func _ready() -> void:
 			person.home = houses[int(account.house)]
 		elif int(account.house)==0:
 			rent(person,int(person.home.house_number))
-	build_locations()
-	_build_office()
+	if not bool(game.get("scrapland_mode")):
+		build_locations()
+		_build_office()
 
 func register(person: Node, key: String, initial: int) -> void:
 	person.set_meta("account_id",key)

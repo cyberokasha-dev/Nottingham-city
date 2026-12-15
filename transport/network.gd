@@ -15,6 +15,9 @@ var stop_refresh := 0.0
 var seeded := false
 
 func _ready() -> void:
+	var game_node: Node = traffic.get("game") if is_instance_valid(traffic) else null
+	if is_instance_valid(game_node) and bool(game_node.get("scrapland_mode")):
+		return
 	for definition in preload("res://transport/routes.gd").definitions():
 		var route := build_route(definition)
 		routes.append(route)

@@ -14,11 +14,15 @@ var switching := false
 var voices_enabled := true
 
 func _ready() -> void:
-	var spawns := [Vector3(3,-5,38),Vector3(-72.3,-4.98,-52.3),Vector3(87.7,-4.98,23.7),Vector3(-32.3,-4.98,87.7)]
-	for i in range(4):
+	var profiles: Array = PROFILES
+	var spawns: Array = [Vector3(3,-5,38),Vector3(-72.3,-4.98,-52.3),Vector3(87.7,-4.98,23.7),Vector3(-32.3,-4.98,87.7)]
+	if bool(game.get("scrapland_mode")):
+		profiles = [{"name":"Foundry One", "voice":"", "voice_pitch":1.0, "variant":0, "female":false, "model":"robot", "robot":true, "colour":Color("65c6b7")}]
+		spawns = [Vector3(-15.0, -5.02, -338.0)]
+	for i in range(profiles.size()):
 		var character := preload("res://player/player.gd").new()
-		character.name = "Player" if i == 0 else PROFILES[i].name
-		character.profile = PROFILES[i]
+		character.name = "Player" if i == 0 else str(profiles[i].name)
+		character.profile = profiles[i]
 		character.controlled = i == 0
 		character.party = self
 		character.use_home_position = true
@@ -32,6 +36,8 @@ func _ready() -> void:
 	wheel = preload("res://actors/character_wheel.gd").new()
 	wheel.party = self
 	layer.add_child(wheel)
+	if bool(game.get("scrapland_mode")):
+		wheel.hide()
 
 func toggle_wheel() -> void:
 	if is_instance_valid(game.phone) and game.phone.panel.visible:

@@ -8,6 +8,14 @@ var site_cells:Dictionary={}
 var meshes:Array[Mesh]=[]
 var material:Material
 
+func populate_scrapland(owner_city: Node3D) -> void:
+	city = owner_city
+	# Keep the existing streamed landscape renderer and green-space mesh slots,
+	# but do not generate retail frontages or residential-city decoration.
+	for kind in range(4):
+		meshes.append(_prototype(3))
+	material = G.vertex_material
+
 func populate(owner_city: Node3D) -> void:
 	city=owner_city
 	# Four reusable vertex-coloured meshes, rather than hundreds of individual objects.

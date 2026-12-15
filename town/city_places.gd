@@ -10,6 +10,9 @@ var lap_started:=-1.0
 var best_lap:=INF
 func _ready() -> void:
 	sites=W.place_sites().duplicate(true)
+	var game_node: Node = city.get_parent().get_parent()
+	if is_instance_valid(game_node) and bool(game_node.get("scrapland_mode")):
+		sites = sites.filter(func(site): return str(site.get("kind", "")) == "robotics")
 	for site in sites: site.node=null
 func _process(delta:float) -> void:
 	clock+=delta

@@ -10,10 +10,9 @@ config_version=5
 
 [application]
 
-config/name="Bajinka: Nottingham City"
-config/description="This is a demo implementing different types of trucks of
-varying complexity using vehicle physics."
-config/tags=PackedStringArray("3d", "demo", "official", "physics", "vehicle")
+config/name="SCRAPLAND"
+config/description="A 3D open-world robot civilisation game about resource recovery, industrial expansion and rival autonomous factions."
+config/tags=PackedStringArray("3d", "robot", "open-world", "simulation", "industrial")
 run/main_scene="res://town/free_roam.tscn"
 config/features=PackedStringArray("4.2")
 config/icon="res://icon.webp"

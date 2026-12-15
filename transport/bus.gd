@@ -122,7 +122,8 @@ func _advance_robotics_service(delta:float) -> void:
 			robotics_service_after=manager.elapsed+robotics_service_interval
 			loading.text="£2 • PUBLIC SERVICE"
 		return
-	var mover:Dictionary={"node":self,"path":robotics_service_path,"index":robotics_service_index,"speed":speed,"half_length":6.5,"body_size":Vector3(2.5,4.2,10.2),"fast":false}
+	var mover_state := "returning" if state == "robot_service_return" else "moving"
+	var mover: Dictionary = {"node": self, "path": robotics_service_path, "index": robotics_service_index, "speed": speed, "state": mover_state, "half_length": 6.5, "body_size": Vector3(2.5, 4.2, 10.2), "fast": false}
 	cabs._advance_route(mover,delta)
 	robotics_service_index=int(mover.index);speed=float(mover.speed)
 

@@ -41,44 +41,45 @@ func _ready() -> void:
 		material.emission = color
 		material.emission_energy_multiplier = 1.5
 		lamp_materials.append(material)
-	for x in ROAD_X:
-		for z in ROAD_Z:
-			if not _has_signal_at(x,z): continue
-			for vertical in [true,false]:
-				for direction in [-1.0,1.0]:
-					var head := Node3D.new()
-					head.position = Vector3(x+8.2*direction,LEVEL,z-10.0*direction) if vertical else Vector3(x-10.0*direction,LEVEL,z-8.2*direction)
-					head.rotation.y = (PI if direction>0 else 0.0) if vertical else (-PI/2 if direction>0 else PI/2)
-					add_child(head)
-					var pole := MeshInstance3D.new()
-					var mesh := CylinderMesh.new()
-					mesh.top_radius = 0.09
-					mesh.bottom_radius = 0.09
-					mesh.height = 3.8
-					mesh.radial_segments = 8
-					pole.mesh = mesh
-					pole.position.y = 1.9
-					head.add_child(pole)
-					var housing := MeshInstance3D.new()
-					var box := BoxMesh.new()
-					box.size = Vector3(0.48,1.2,0.4)
-					housing.mesh = box
-					housing.position.y = 3.4
-					housing.material_override = lamp_materials[1]
-					head.add_child(housing)
-					var lamps: Array[MeshInstance3D] = []
-					for i in range(3):
-						var lamp := MeshInstance3D.new()
-						var sphere := SphereMesh.new()
-						sphere.radius = 0.16
-						sphere.height = 0.32
-						sphere.radial_segments = 8
-						sphere.rings = 4
-						lamp.mesh = sphere
-						lamp.position = Vector3(0,3.78-i*0.38,0.25)
-						head.add_child(lamp)
-						lamps.append(lamp)
-					signals.append({"vertical":vertical,"lamps":lamps})
+	if not (is_instance_valid(game) and bool(game.get("scrapland_mode"))):
+		for x in ROAD_X:
+			for z in ROAD_Z:
+				if not _has_signal_at(x,z): continue
+				for vertical in [true,false]:
+					for direction in [-1.0,1.0]:
+						var head := Node3D.new()
+						head.position = Vector3(x+8.2*direction,LEVEL,z-10.0*direction) if vertical else Vector3(x-10.0*direction,LEVEL,z-8.2*direction)
+						head.rotation.y = (PI if direction>0 else 0.0) if vertical else (-PI/2 if direction>0 else PI/2)
+						add_child(head)
+						var pole := MeshInstance3D.new()
+						var mesh := CylinderMesh.new()
+						mesh.top_radius = 0.09
+						mesh.bottom_radius = 0.09
+						mesh.height = 3.8
+						mesh.radial_segments = 8
+						pole.mesh = mesh
+						pole.position.y = 1.9
+						head.add_child(pole)
+						var housing := MeshInstance3D.new()
+						var box := BoxMesh.new()
+						box.size = Vector3(0.48,1.2,0.4)
+						housing.mesh = box
+						housing.position.y = 3.4
+						housing.material_override = lamp_materials[1]
+						head.add_child(housing)
+						var lamps: Array[MeshInstance3D] = []
+						for i in range(3):
+							var lamp := MeshInstance3D.new()
+							var sphere := SphereMesh.new()
+							sphere.radius = 0.16
+							sphere.height = 0.32
+							sphere.radial_segments = 8
+							sphere.rings = 4
+							lamp.mesh = sphere
+							lamp.position = Vector3(0,3.78-i*0.38,0.25)
+							head.add_child(lamp)
+							lamps.append(lamp)
+						signals.append({"vertical":vertical,"lamps":lamps})
 	for i in range(24):
 		var vertical := i%2==0
 		var lane: int = int(i/4.0)%(6 if vertical else 5)
@@ -167,7 +168,8 @@ func _robotics_service_update(item:Dictionary,delta:float) -> bool:
 				item.service_after=simulation_time+float(item.get("service_interval",720.0))
 				item.distance=item.node.global_position.z if item.vertical else item.node.global_position.x
 			return true
-		var mover:Dictionary={"node":item.node,"path":item.robotics_service_path,"index":item.robotics_service_index,"speed":item.speed,"half_length":2.3,"body_size":Vector3(1.8,1.5,4.3),"fast":false}
+		var mover_state := "returning" if state == "robotics_service_return" else "moving"
+		var mover: Dictionary = {"node": item.node, "path": item.robotics_service_path, "index": item.robotics_service_index, "speed": item.speed, "state": mover_state, "half_length": 2.3, "body_size": Vector3(1.8, 1.5, 4.3), "fast": false}
 		game.cabs._advance_route(mover,delta)
 		item.robotics_service_index=int(mover.index);item.speed=float(mover.speed)
 		return true
@@ -203,7 +205,7 @@ func _process(delta: float) -> void:
 			var ahead: float = (float(road)-distance)*direction
 			if ahead>0.0 and ahead<crossing:
 				crossing = ahead
-		var green := _green(vertical)
+		var green := true if is_instance_valid(game) and bool(game.get("scrapland_mode")) else _green(vertical)
 		var heading := Vector3(0,0,direction) if vertical else Vector3(direction,0,0)
 		var motion:float=item.get("motion_speed",speed)
 		var horizon:=maxf(8,motion*motion/8+2)
@@ -292,7 +294,7 @@ func allowed_travel(pos: Vector3, direction: Vector3, requested: float, half_len
 					for z in ROAD_Z:
 						if absf(pos.z-z)<6: junction.z=z; break
 				if not _is_junction(junction): continue
-				if (_has_signal_at(junction.x,junction.z) and not _green(vertical)) or _junction_busy(junction,direction,ignore):
+				if (not (is_instance_valid(game) and bool(game.get("scrapland_mode"))) and _has_signal_at(junction.x,junction.z) and not _green(vertical)) or _junction_busy(junction,direction,ignore):
 					travel = minf(travel,maxf(0,ahead-12.0))
 	var obstacles := nearby_vehicles(pos,half_length+requested+10)
 	query_count+=1
@@ -356,8 +358,9 @@ func nearest_car(person: Node3D) -> Dictionary:
 	return {}
 
 func claim_car(person: CharacterBody3D) -> bool:
-	if is_instance_valid(get_parent().get_parent().get_parent().services):
-		get_parent().get_parent().get_parent().phone.open_app("rents")
+	var game: Node3D = person.party.game
+	if not bool(game.get("scrapland_mode")) and is_instance_valid(game.services):
+		game.phone.open_app("rents")
 		person._notify("Street vehicles are council rentals. Collect your own vehicle from the depot.")
 		return false
 	var item := nearest_car(person)
@@ -373,7 +376,6 @@ func claim_car(person: CharacterBody3D) -> bool:
 	var rig := preload("res://vehicles/vehicle_factory.gd").make(item.kind)
 	rig.transform = pose
 	rig.position.y += 0.65
-	var game: Node3D = person.party.game
 	game.town.add_child(rig)
 	var body: VehicleBody3D = rig.get_node("Body")
 	body.park()
@@ -498,6 +500,8 @@ func pavement_point(point: Vector3) -> Vector3:
 	return safe
 
 func pedestrian_may_enter(point: Vector3, movement: Vector3) -> bool:
+	if is_instance_valid(game) and bool(game.get("scrapland_mode")):
+		return true
 	# People already crossing always finish; new crossings yield before the curb.
 	for vertical in [true,false]:
 		for road in (ROAD_X if vertical else ROAD_Z):

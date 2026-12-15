@@ -29,15 +29,15 @@ func _ready() -> void:
 		var gate:=GATE.new();gate.position.z=z
 		if z>0:gate.rotation.y=PI
 		add_child(gate);gates.append(gate)
-	_sign(self,"ROBOTICS & AUTONOMOUS MOBILITY\nSERVICE PLAZA",Vector3(0,6.8,-55),48,PI,.018)
-	_sign(self,"ROBOTICS PLAZA",Vector3(0,6.2,55),36,0,.018)
+	_sign(self,"SCRAPLAND INDUSTRIAL COMMAND\nPLAYER FACTION HEADQUARTERS",Vector3(0,6.8,-55),48,PI,.018)
+	_sign(self,"ROBOTICS PLAZA  /  THE FOUNDRY",Vector3(0,6.2,55),36,0,.018)
 	_directory()
-	# Empty robot docks are reserved, with no background robot simulation yet.
+	# Dock displays mark robot bays; the active faction population is simulated separately.
 	details=[
-		{"kind":"dock","point":Vector3(-43,0,-19),"title":"ROBOT 01 • DOCK","robot":true},
-		{"kind":"dock","point":Vector3(-43,0,9),"title":"ROBOT 02 • DOCK","robot":true},
-		{"kind":"workshop","point":Vector3(39,0,29),"title":"LIVE EV SERVICE HALL"},
-		{"kind":"court","point":Vector3(19,0,-15),"title":"DEMONSTRATION COURT"},
+		{"kind":"dock","point":Vector3(-43,0,-19),"title":"PLAYER ROBOT • DOCK","robot":true},
+		{"kind":"dock","point":Vector3(-43,0,9),"title":"ROBOT BAY • EXPANSION","robot":true},
+		{"kind":"workshop","point":Vector3(39,0,29),"title":"CHARGING & REPAIR WORKSHOP"},
+		{"kind":"court","point":Vector3(19,0,-15),"title":"FACTION OPERATIONS COURT"},
 		{"kind":"garden","point":Vector3(-57,0,-39),"title":""},
 		{"kind":"garden","point":Vector3(55,0,-38),"title":""},
 		{"kind":"garden","point":Vector3(58,0,-5),"title":""},
@@ -82,7 +82,7 @@ func _directory() -> void:
 	var parts:=Node3D.new();parts.position=DIRECTORY;parts.name="PlazaDirectory";add_child(parts)
 	G.box(parts,Vector3(0,1.1,0),Vector3(2,2.2,.35),dark)
 	G.box(parts,Vector3(0,1.3,-.2),Vector3(1.8,1.55,.04),mint)
-	_sign(parts,"PLAZA GUIDE\nE / △ to read",Vector3(0,2.7,-.25),24,PI,.01)
+	_sign(parts,"SCRAPLAND CONTROL\nE / △ to inspect",Vector3(0,2.7,-.25),24,PI,.01)
 	_solid(parts,Vector3(0,1.1,0),Vector3(2,2.2,.4));G.merge(parts)
 
 func nearest(person:Node3D) -> Dictionary:
@@ -92,7 +92,8 @@ func nearest(person:Node3D) -> Dictionary:
 
 func use(person:Node3D) -> void:
 	if nearest(person).is_empty():return
-	person._notify("Robotics Plaza • two active robot docks, four autonomous EV charging bays, live diagnostics and repairs. The Aurora/Robovan fleet and Skylink helicopters visit on service cycles; Route 61 stops at the charging interchange.")
+	var overview:Dictionary=game.scrapland.get_overview("player") if is_instance_valid(game) and is_instance_valid(game.get("scrapland")) else {}
+	person._notify("SCRAPLAND HEADQUARTERS • %d robots • faction level %d. Manage resources, charging, construction and robot production from the in-game controls." % [int(overview.get("robot_count",1)),int(overview.get("level",1))])
 
 func _process(delta:float) -> void:
 	clock+=delta

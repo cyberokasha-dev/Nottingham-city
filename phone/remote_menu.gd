@@ -74,7 +74,19 @@ func state() -> Dictionary:
 	var key:String=game.economy.key_for(p)
 	for service in [game.helicopters,game.cabs]:
 		if service.bookings.has(key): ride=("helicopter:" if service==game.helicopters else str(service.bookings[key].get("kind","Aurora")).to_lower()+":")+str(service.bookings[key].state)
-	var result: Dictionary={"t":"ui","version":4,"context":context(),"surface":surface_context(),"screen":screen_mode,"mode":"Driving" if p.driving or p.get_meta("service_driving",false) else "On foot","character":str(p.profile.name),"ride":ride}
+	var scrapland_mode := bool(game.get("scrapland_mode"))
+	var result: Dictionary={"t":"ui","version":5,"context":context(),"surface":surface_context(),"screen":screen_mode,"mode":"Driving" if p.driving or p.get_meta("service_driving",false) else "On foot","character":str(p.profile.name),"ride":ride,"scrapland":scrapland_mode}
+	if scrapland_mode:
+		var simulation: Variant = game.get("scrapland")
+		if is_instance_valid(simulation):
+			var overview: Dictionary = simulation.get_overview("player")
+			var robot: Dictionary = simulation.get_robot("player-robot-001")
+			var resources: Dictionary = overview.get("resources", {})
+			result["position"] = [p.global_position.x, p.global_position.z]
+			result["battery"] = float(robot.get("energy", 0.0))
+			result["robot_count"] = int(overview.get("robot_count", 1))
+			result["level"] = int(overview.get("level", 1))
+			result["resources"] = resources.duplicate(true)
 	if _entry()!=null:
 		var entry:=_entry()
 		result.entry={"id":text_serial,"label":entry.placeholder_text,"value":"" if entry.secret else entry.text,"secret":entry.secret,"max":entry.max_length if entry.max_length>0 else 256}
@@ -238,6 +250,9 @@ func _collect(node: Node, rows: Array) -> void:
 
 func command(data: Dictionary) -> void:
 	var action := str(data.get("action",""))
+	# SCRAPLAND is a single-robot world: legacy City phone apps and human character switching are unavailable.
+	if bool(game.get("scrapland_mode")) and action in ["phone", "characters"]:
+		return
 	if action=="screen": set_screen(not screen_mode); return
 	if action=="play":
 		set_screen(false)
